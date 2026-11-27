@@ -65,6 +65,8 @@
   [data-token].on{opacity:1}
   .ring{fill:none;stroke:transparent;stroke-width:3;transition:stroke .4s ease}
   [data-box].is-focus .ring{stroke:#2EE6C5}
+  [data-box]{transition:opacity .4s ease}
+  [data-box]:not(.is-focus){opacity:.38}
   @keyframes node-pulse{0%,100%{fill:#6D4BD8}50%{fill:#2EE6C5}}
   @keyframes scan-pulse{0%,100%{stroke:#7A5A10}50%{stroke:#FFC94A}}
   [data-part="model-running"].on circle{animation:node-pulse .9s ease-in-out infinite}
