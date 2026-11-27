@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>D1D Simulated Demo: Website Charging AI Agents per Visit</title>
+<meta name="description" content="A simulated demo: a recipe site that lives on ads charges AI agents a tiny price per visit through D1D, instead of blocking them.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{margin:0;background:#000;color:#E8EEFF;font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:1.05rem;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+  .top{max-width:1180px;margin:0 auto;padding:22px max(16px,4vw) 0}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .brand{display:flex;align-items:center;gap:10px;color:#E8EEFF;text-decoration:none;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.2rem;letter-spacing:-.01em}
+  .back{color:#2EE6C5;font-size:.95rem;text-decoration:none}
+  .back:hover{color:#8CFFE6}
+  .brand:focus-visible,.back:focus-visible{outline:2px solid #2EE6C5;outline-offset:3px;border-radius:2px}
+
+  .demo{max-width:1180px;margin:0 auto;padding:24px max(16px,4vw) 56px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:start}
+  .col-scene{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+  .col-text{max-width:520px}
+
+  .eyebrow{margin:0 0 6px;color:#2EE6C5;font-size:.9rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+  h1{margin:0;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:clamp(1.9rem,3.6vw,2.9rem);line-height:1.04;letter-spacing:-.02em}
+  .lead{margin:12px 0 0;color:#C9D3EA;font-size:1.1rem}
+
+  .mode{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:#0D1626;border:1px solid #1E2A42}
+  .mode button{position:relative;z-index:1;appearance:none;border:0;background:none;color:#A3AFCB;font:inherit;font-size:.95rem;font-weight:500;padding:9px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .3s ease}
+  .mode button[aria-checked="true"]{color:#04140E}
+  .mode[data-mode="bad"] button[aria-checked="true"]{color:#1A0508}
+  .mode button:focus-visible{outline:2px solid #E8EEFF;outline-offset:2px}
+  .mode-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#34D399;transition:transform .35s ease,background-color .35s ease}
+  .mode[data-mode="bad"] .mode-thumb{transform:translateX(100%);background:#FF4D5E}
+
+  .scene{display:block;height:clamp(440px,min(calc(100vh - 150px),calc(152vw - 692px)),860px);width:auto;aspect-ratio:560/852;max-width:100%}
+  .scene text{font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .scene .t-head{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800}
+  .t-url{font-size:13px;fill:#A3AFCB}
+  .t-site-title{font-size:24px;fill:#E8EEFF}
+  .t-site-sub{font-size:18px;fill:#A3AFCB}
+  .t-price{font-size:17px;font-weight:500;fill:#3B2A00}
+  .t-d1d{font-size:24px;fill:#FFFFFF}
+  .t-note{font-size:17px;fill:#C9B8FF}
+  .t-card{font-size:20px;font-weight:500;fill:#E8EEFF}
+  .t-bal{font-size:18px;fill:#C2B8E3}
+  .t-bal-new{font-weight:500;fill:#FFFFFF}
+  .scene .t-avatar{font-weight:700}
+  .t-delta{font-size:17px;font-weight:500}
+  .t-badge{font-size:17px;font-weight:500;fill:#04140E}
+  .t-model{font-size:18px;font-weight:500;fill:#E8EEFF}
+  .t-rep{font-size:18px;font-weight:500}
+  .t-num{font-size:18px}
+  .t-app{font-size:21px;fill:#E8EEFF}
+  .t-msg{font-size:20px;fill:#E8EEFF}
+  .t-tok{font-size:19px;font-weight:500}
+  .t-ad{font-size:24px;fill:#3B2A00}
+
+  [data-part]{opacity:0;transition:opacity .45s ease}
+  [data-part].on{opacity:1}
+  [data-token]{opacity:0;transition:transform 1.4s cubic-bezier(.45,0,.2,1) .3s,opacity .35s ease}
+  [data-token].on{opacity:1}
+  .ring{fill:none;stroke:transparent;stroke-width:3;transition:stroke .4s ease}
+  [data-box].is-focus .ring{stroke:#2EE6C5}
+  @keyframes node-pulse{0%,100%{fill:#6D4BD8}50%{fill:#2EE6C5}}
+  @keyframes scan-pulse{0%,100%{stroke:#7A5A10}50%{stroke:#FFC94A}}
+  [data-part="model-running"].on circle{animation:node-pulse .9s ease-in-out infinite}
+  [data-part="model-running"].on .layer2{animation-delay:.2s}
+  [data-part="model-running"].on .layer3{animation-delay:.4s}
+  .progress{transform-box:fill-box;transform-origin:left center;transform:scaleX(0)}
+  [data-part="model-running"].on .progress{transform:scaleX(1);transition:transform 3s linear .2s}
+  [data-part="scan"].on{animation:scan-pulse .9s ease-in-out infinite}
+
+  .panel{margin-top:28px}
+  .step-count{margin:0 0 6px;color:#2EE6C5;font-size:.9rem;font-weight:500;letter-spacing:.04em}
+  .caption{margin:0;min-height:calc(3 * 1.45em);color:#E8EEFF;font-size:1.2rem;line-height:1.45}
+  .dots{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+  .dot{display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid #2A3550;border-radius:50%;background:none;color:#7D89A6;font:inherit;font-size:.85rem;font-weight:500;cursor:pointer;transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+  .dot:hover{border-color:#2EE6C5;color:#C9D3EA}
+  .dot.is-done{border-color:#1F5F55;color:#2EE6C5}
+  .dot.is-active{background:#2EE6C5;border-color:#2EE6C5;color:#04140E}
+  .controls{display:flex;gap:10px;margin-top:18px}
+  .ctl{appearance:none;padding:8px 18px;border:1px solid #2A3550;border-radius:999px;background:#0D1626;color:#E8EEFF;font:inherit;font-size:.95rem;cursor:pointer}
+  .ctl:hover{border-color:#2EE6C5}
+  .dot:focus-visible,.ctl:focus-visible{outline:2px solid #2EE6C5;outline-offset:2px}
+
+  .setup{border-top:1px solid #1C2233;background:radial-gradient(ellipse 60% 50% at 10% 0%,rgba(167,139,250,.10),transparent 70%),#000}
+  .setup-inner{max-width:900px;margin:0 auto;padding:clamp(48px,7vw,96px) max(16px,4vw)}
+  .setup h2{margin:0 0 10px;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:clamp(1.8rem,3.4vw,2.6rem);line-height:1.05;letter-spacing:-.02em}
+  .setup-lead{margin:0;color:#C9D3EA;max-width:60ch}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0;border-bottom:1px solid #1E2A42}
+  .tabs button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:12px 16px;background:none;color:#A3AFCB;font:inherit;font-weight:500;cursor:pointer}
+  .tabs button[aria-selected="true"]{color:#E8EEFF;border-bottom-color:#A78BFA}
+  .tab-who{font-size:1.1rem}
+  .tab-what{font-size:.9rem;font-weight:400;color:#7D89A6}
+  .tabs button:focus-visible{outline:2px solid #A78BFA;outline-offset:2px}
+  .setup-steps{list-style:none;counter-reset:setup;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:26px}
+  .setup-steps li{counter-increment:setup;position:relative;padding-left:48px}
+  .setup-steps li::before{content:counter(setup);position:absolute;left:0;top:0;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#A78BFA;color:#170A33;font-weight:500;font-size:.95rem}
+  .setup-steps h3{margin:2px 0 6px;font-size:1.15rem;font-weight:500;color:#E8EEFF}
+  .setup-steps p{margin:0;color:#A3AFCB;max-width:62ch}
+  .setup-steps .invite{margin-top:8px;display:inline-block;padding:3px 12px;border-radius:999px;border:1px solid #4B3A86;background:#170F33;color:#C9B8FF;font-size:.9rem}
+  .setup-steps .after-code{margin-top:12px}
+  .setup pre{margin:12px 0 0;padding:14px 16px;overflow-x:auto;border:1px solid #1E2A42;border-radius:12px;background:#0B0F1C;color:#DCE4F7;font-size:.9rem;line-height:1.5}
+  .setup code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  footer{padding:36px max(16px,4vw);color:#7D89A6;font-size:.95rem;border-top:1px solid #1C2233}
+  footer div{max-width:1180px;margin:0 auto}
+
+  @media (max-width:960px){
+    .demo{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+    .col-scene,.col-text{display:contents}
+    .intro{order:1}
+    .mode{order:2;align-self:center}
+    .scene{order:3;width:min(calc(100% + 16px),540px,calc((100vh - 140px) * 0.657));height:auto;max-width:none;margin:0 -8px;align-self:center}
+    .panel{order:4;margin-top:0}
+    .caption{min-height:calc(4 * 1.45em);font-size:1.1rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    [data-token]{transition:opacity .35s ease}
+    .mode-thumb{transition:none}
+    [data-part="model-running"].on circle,[data-part="scan"].on{animation:none}
+    [data-part="model-running"].on .progress{transition:none}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="nav">
+    <a class="brand" href="index.html">
+      <svg width="36" height="30" viewBox="-58 -40 116 80" aria-hidden="true" focusable="false"><rect x="-55" y="-17" width="12" height="30" rx="6" fill="#2EE6C5"/><rect x="43" y="-17" width="12" height="30" rx="6" fill="#2EE6C5"/><rect x="-47" y="-37" width="94" height="74" rx="32" fill="#E9EFF8"/><rect x="-36" y="-25" width="72" height="48" rx="21" fill="#0A1222"/><rect x="-21" y="-11" width="12" height="17" rx="6" fill="#2EE6C5"/><rect x="9" y="-11" width="12" height="17" rx="6" fill="#2EE6C5"/><path d="M-8 14 Q0 19 8 14" fill="none" stroke="#2EE6C5" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <span>D1D</span>
+    </a>
+    <a class="back" href="index.html#demos">← All demos</a>
+  </nav>
+</header>
+
+<main class="demo" id="demo">
+  <div class="col-scene">
+    <div class="mode" id="mode" role="radiogroup" aria-label="Scenario" data-mode="good">
+      <span class="mode-thumb" aria-hidden="true"></span>
+      <button type="button" role="radio" aria-checked="true" data-mode="good">On a Good Day</button>
+      <button type="button" role="radio" aria-checked="false" tabindex="-1" data-mode="bad">Bad Website</button>
+    </div>
+
+    <svg class="scene" id="scene" viewBox="0 0 560 852" role="img" aria-labelledby="scene-title">
+      <title id="scene-title">Animation of the steps that the caption beside it describes: a chat agent visits a recipe site that lives on ads, and D1D moves a tiny payment for the visit</title>
+      <defs>
+        <linearGradient id="d1dGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#6D28D9"/>
+        </linearGradient>
+        <g id="bowl">
+          <path d="M-15 -3H15Q15 13 0 13Q-15 13 -15 -3Z" fill="#FFFFFF"/>
+          <path d="M-6 -7q3 -4 0 -8M0 -7q3 -4 0 -8M6 -7q3 -4 0 -8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <g id="net-lines">
+          <path d="M0 -12L18 -12M0 -12L18 0M0 -12L18 12M0 0L18 -12M0 0L18 0M0 0L18 12M0 12L18 -12M0 12L18 0M0 12L18 12M18 -12L36 0M18 0L36 0M18 12L36 0" fill="none" stroke="#6D4BD8" stroke-width="1.2"/>
+        </g>
+        <g id="robot">
+          <rect x="-55" y="-17" width="12" height="30" rx="6" fill="#2EE6C5"/>
+          <rect x="43" y="-17" width="12" height="30" rx="6" fill="#2EE6C5"/>
+          <rect x="-47" y="-37" width="94" height="74" rx="32" fill="#E9EFF8"/>
+          <rect x="-36" y="-25" width="72" height="48" rx="21" fill="#0A1222"/>
+          <rect x="-21" y="-11" width="12" height="17" rx="6" fill="#2EE6C5"/>
+          <rect x="9" y="-11" width="12" height="17" rx="6" fill="#2EE6C5"/>
+          <path d="M-8 14 Q0 19 8 14" fill="none" stroke="#2EE6C5" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+      </defs>
+
+      <!-- The recipe site: a small browser window with an ad next to the article -->
+      <g data-box="site">
+        <rect x="8" y="8" width="544" height="170" rx="16" fill="#232A3A"/>
+        <path d="M8 48V24Q8 8 24 8H536Q552 8 552 24V48Z" fill="#1E2A42"/>
+        <circle cx="30" cy="28" r="5.5" fill="#FF4D5E"/>
+        <circle cx="48" cy="28" r="5.5" fill="#FFC94A"/>
+        <circle cx="66" cy="28" r="5.5" fill="#34D399"/>
+        <rect x="90" y="17" width="300" height="22" rx="11" fill="#0B1220"/>
+        <rect x="102" y="27" width="8" height="6" rx="1.2" fill="#7D89A6"/>
+        <path d="M103.4 27V24.8A2.6 2.6 0 0 1 108.6 24.8V27" fill="none" stroke="#7D89A6" stroke-width="1.6"/>
+        <g data-part="provider-good">
+          <text x="118" y="33" class="t-url">pantrynotes.example/roast-chicken</text>
+          <circle cx="54" cy="106" r="28" fill="#2FB67C"/>
+          <use href="#bowl" transform="translate(54 108)"/>
+          <text x="96" y="98" class="t-head t-site-title">Pantry Notes</text>
+          <text x="96" y="124" class="t-site-sub">Home recipes</text>
+          <rect x="96" y="136" width="200" height="28" rx="14" fill="#FFC94A"/>
+          <text x="196" y="155.5" text-anchor="middle" class="t-price">Agents: $0.0001 a visit</text>
+        </g>
+        <g data-part="provider-bad">
+          <path d="M8 48H552V162Q552 178 536 178H24Q8 178 8 162Z" fill="#FFE2A8"/>
+          <text x="118" y="33" class="t-url">spoonvex.example/roast-chicken</text>
+          <circle cx="54" cy="106" r="28" fill="#FF8A3D"/>
+          <use href="#bowl" transform="translate(54 108)"/>
+          <text x="96" y="98" class="t-head t-site-title" style="fill:#2A1300">Spoonvex</text>
+          <text x="96" y="124" class="t-site-sub" style="fill:#7A4B1E">Easy recipes</text>
+          <rect x="96" y="136" width="200" height="28" rx="14" fill="#FF4D5E"/>
+          <text x="196" y="155.5" text-anchor="middle" class="t-price" style="fill:#1A0508">Agents: $0.0001 a visit</text>
+        </g>
+        <rect x="330" y="62" width="208" height="102" rx="12" fill="#FFFFFF" fill-opacity=".12"/>
+        <rect x="344" y="78" width="88" height="9" rx="4.5" fill="#FFFFFF" fill-opacity=".22"/>
+        <rect x="344" y="98" width="88" height="9" rx="4.5" fill="#FFFFFF" fill-opacity=".22"/>
+        <rect x="344" y="118" width="88" height="9" rx="4.5" fill="#FFFFFF" fill-opacity=".22"/>
+        <rect x="344" y="138" width="64" height="9" rx="4.5" fill="#FFFFFF" fill-opacity=".22"/>
+        <rect x="446" y="72" width="80" height="80" rx="8" fill="#FFC94A"/>
+        <text x="486" y="120" text-anchor="middle" class="t-head t-ad">AD</text>
+        <g data-part="locked" transform="translate(388 112)">
+          <circle r="24" fill="#0B1220"/>
+          <path d="M-7 -3V-8a7 7 0 0 1 14 0V-3" fill="none" stroke="#FFC94A" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="-10" y="-4" width="20" height="16" rx="3.5" fill="#FFC94A"/>
+        </g>
+        <g data-part="unlocked" transform="translate(388 112)">
+          <circle r="24" fill="#34D399"/>
+          <path d="M-7 -3V-11a7 7 0 0 1 14 0v2" fill="none" stroke="#04140E" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="-10" y="-4" width="20" height="16" rx="3.5" fill="#04140E"/>
+        </g>
+        <rect class="ring" x="5" y="5" width="550" height="176" rx="19"/>
+      </g>
+
+      <!-- The direct path between the agent and the website. Requests and pages travel here, not through D1D. -->
+      <line x1="104" y1="186" x2="104" y2="614" stroke="#2A3550" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
+
+      <!-- D1D holds one Avatar for the site and one for the person -->
+      <g data-box="d1d">
+        <rect x="216" y="200" width="336" height="400" rx="18" fill="#1A1040"/>
+        <path d="M216 250V218Q216 200 234 200H534Q552 200 552 218V250Z" fill="url(#d1dGrad)"/>
+        <rect x="216" y="200" width="336" height="400" rx="18" fill="none" stroke="#6D4BD8" stroke-width="2"/>
+        <use href="#robot" transform="translate(246 225) scale(.3)"/>
+        <text x="270" y="234" class="t-head t-d1d">D1D</text>
+        <text x="232" y="277" class="t-note">An <tspan class="t-avatar">Avatar</tspan> is an account on D1D</text>
+
+        <rect x="230" y="290" width="308" height="80" rx="14" fill="#251759" stroke="#6D4BD8" stroke-width="1.5"/>
+        <g data-part="provider-good">
+          <circle cx="268" cy="330" r="22" fill="#2FB67C"/>
+          <use href="#bowl" transform="translate(268 332) scale(.8)"/>
+          <text x="302" y="322" class="t-card">Pantry Notes’ <tspan class="t-avatar">Avatar</tspan></text>
+          <g data-part="bal-before"><text x="302" y="353" class="t-bal">Balance $3.2000</text></g>
+          <g data-part="bal-after">
+            <text x="302" y="353" class="t-bal">Balance <tspan class="t-bal-new">$3.2001</tspan></text>
+            <rect x="446" y="334" width="86" height="27" rx="13.5" fill="#34D399"/>
+            <text x="489" y="353" text-anchor="middle" class="t-delta" fill="#04140E">+$0.0001</text>
+          </g>
+        </g>
+        <g data-part="provider-bad">
+          <circle cx="268" cy="330" r="22" fill="#FF8A3D"/>
+          <use href="#bowl" transform="translate(268 332) scale(.8)"/>
+          <text x="302" y="322" class="t-card">Spoonvex’s <tspan class="t-avatar">Avatar</tspan></text>
+          <text x="302" y="353" class="t-bal">Balance $0.8700</text>
+        </g>
+        <rect data-part="scan" x="230" y="290" width="308" height="80" rx="14" fill="none" stroke="#FFC94A" stroke-width="2.5"/>
+
+        <line x1="384" y1="500" x2="384" y2="384" stroke="#6D4BD8" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round"/>
+        <path d="M376 386L384 376L392 386" fill="none" stroke="#6D4BD8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <g data-part="paid">
+          <rect x="284" y="421" width="204" height="34" rx="17" fill="#34D399"/>
+          <path d="M302 438l5 5 9-10" fill="none" stroke="#04140E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="324" y="444" class="t-badge">Payment confirmed</text>
+        </g>
+
+        <g data-part="model">
+          <rect x="246" y="376" width="276" height="58" rx="12" fill="#150C38" stroke="#A78BFA" stroke-width="1.5"/>
+          <g transform="translate(258 405) scale(1.3)">
+            <use href="#net-lines"/>
+            <circle cy="-12" r="4" fill="#6D4BD8"/><circle r="4" fill="#6D4BD8"/><circle cy="12" r="4" fill="#6D4BD8"/>
+            <circle cx="18" cy="-12" r="4" fill="#6D4BD8"/><circle cx="18" r="4" fill="#6D4BD8"/><circle cx="18" cy="12" r="4" fill="#6D4BD8"/>
+            <circle cx="36" r="4.5" fill="#6D4BD8"/>
+          </g>
+          <text x="320" y="401" class="t-model">Reputation model</text>
+          <rect x="320" y="413" width="184" height="6" rx="3" fill="#33246E"/>
+        </g>
+        <g data-part="model-running">
+          <g transform="translate(258 405) scale(1.3)">
+            <circle cy="-12" r="4" fill="#2EE6C5"/><circle r="4" fill="#2EE6C5"/><circle cy="12" r="4" fill="#2EE6C5"/>
+            <circle class="layer2" cx="18" cy="-12" r="4" fill="#2EE6C5"/><circle class="layer2" cx="18" r="4" fill="#2EE6C5"/><circle class="layer2" cx="18" cy="12" r="4" fill="#2EE6C5"/>
+            <circle class="layer3" cx="36" r="4.5" fill="#2EE6C5"/>
+          </g>
+          <rect class="progress" x="320" y="413" width="184" height="6" rx="3" fill="#2EE6C5"/>
+        </g>
+        <rect data-part="model-done" x="320" y="413" width="184" height="6" rx="3" fill="#2EE6C5"/>
+        <g data-part="rep-low">
+          <rect x="246" y="442" width="276" height="40" rx="20" fill="#FF4D5E"/>
+          <text x="384" y="468" text-anchor="middle" class="t-rep" fill="#1A0508">Low reputation: 9 / 100</text>
+        </g>
+        <g data-part="rep-high">
+          <rect x="246" y="442" width="276" height="40" rx="20" fill="#34D399"/>
+          <text x="384" y="468" text-anchor="middle" class="t-rep" fill="#04140E">High reputation: 96 / 100</text>
+        </g>
+
+        <rect x="230" y="508" width="308" height="80" rx="14" fill="#251759" stroke="#6D4BD8" stroke-width="1.5"/>
+        <g transform="translate(268 548)">
+          <circle r="22" fill="#1E2A5C"/>
+          <path d="M-14 15Q-14 4 0 4Q14 4 14 15Z" fill="#3D6CF2"/>
+          <circle cy="-5" r="8" fill="#F2B48C"/>
+          <path d="M-8.5 -6Q-9 -14.5 0 -14.5Q9 -14.5 8.5 -6Q5 -11 -8.5 -6Z" fill="#2B2342"/>
+        </g>
+        <text x="302" y="540" class="t-card">Your <tspan class="t-avatar">Avatar</tspan></text>
+        <g data-part="bal-before"><text x="302" y="571" class="t-bal">Balance $5.0000</text></g>
+        <g data-part="bal-after">
+          <text x="302" y="571" class="t-bal">Balance <tspan class="t-bal-new">$4.9999</tspan></text>
+          <rect x="446" y="552" width="86" height="27" rx="13.5" fill="#FF4D5E"/>
+          <text x="489" y="571" text-anchor="middle" class="t-delta" fill="#1A0508">−$0.0001</text>
+        </g>
+        <rect class="ring" x="213" y="197" width="342" height="406" rx="21"/>
+      </g>
+
+      <!-- Dashed links show which Avatar belongs to which box -->
+      <g data-part="provider-good">
+        <line x1="524" y1="178" x2="524" y2="290" stroke="#2FB67C" stroke-width="2" stroke-dasharray="5 6"/>
+        <circle cx="524" cy="178" r="4" fill="#2FB67C"/>
+        <circle cx="524" cy="290" r="4" fill="#2FB67C"/>
+      </g>
+      <g data-part="provider-bad">
+        <line x1="524" y1="178" x2="524" y2="290" stroke="#FF8A3D" stroke-width="2" stroke-dasharray="5 6"/>
+        <circle cx="524" cy="178" r="4" fill="#FF8A3D"/>
+        <circle cx="524" cy="290" r="4" fill="#FF8A3D"/>
+      </g>
+      <line x1="524" y1="588" x2="524" y2="622" stroke="#2EE6C5" stroke-width="2" stroke-dasharray="5 6"/>
+      <circle cx="524" cy="588" r="4" fill="#2EE6C5"/>
+      <circle cx="524" cy="622" r="4" fill="#2EE6C5"/>
+
+      <!-- The person's chat agent -->
+      <g data-box="app">
+        <rect x="8" y="622" width="544" height="222" rx="18" fill="#0D1626"/>
+        <path d="M8 668V640Q8 622 26 622H534Q552 622 552 640V668Z" fill="#131D33"/>
+        <rect x="8" y="622" width="544" height="222" rx="18" fill="none" stroke="#1E2A42" stroke-width="1.5"/>
+        <use href="#robot" transform="translate(40 645) scale(.34)"/>
+        <text x="66" y="652" class="t-head t-app">Your chat agent</text>
+        <g data-part="msg-user" data-bubble="right">
+          <rect x="128" y="684" width="408" height="42" rx="21" fill="#3D6CF2"/>
+          <text x="520" y="711" text-anchor="end" class="t-msg" fill="#FFFFFF">How long do I roast a 4 lb chicken?</text>
+        </g>
+        <g data-part="msg-reading" data-bubble="left">
+          <rect x="24" y="740" width="320" height="42" rx="21" fill="#1A2640"/>
+          <text x="40" y="767" class="t-msg">Reading a recipe on Pantry Notes…</text>
+        </g>
+        <g data-part="msg-paying" data-bubble="left">
+          <rect x="24" y="740" width="300" height="66" rx="18" fill="#1A2640"/>
+          <text x="40" y="767" class="t-msg">This page costs $0.0001.</text>
+          <text x="40" y="793" class="t-msg">Paying from your <tspan class="t-avatar">Avatar</tspan>…</text>
+        </g>
+        <g data-part="msg-reading-bad" data-bubble="left">
+          <rect x="24" y="740" width="320" height="42" rx="21" fill="#1A2640"/>
+          <text x="40" y="767" class="t-msg">Reading a recipe on Spoonvex…</text>
+        </g>
+        <g data-part="msg-reputation" data-bubble="left">
+          <rect x="24" y="740" width="390" height="66" rx="18" fill="#1A2640"/>
+          <text x="40" y="767" class="t-msg">This page costs $0.0001.</text>
+          <text x="40" y="793" class="t-msg">Checking Spoonvex’s reputation on D1D…</text>
+        </g>
+        <g data-part="msg-skip" data-bubble="left">
+          <rect x="24" y="740" width="420" height="66" rx="18" fill="#2A1218" stroke="#FF4D5E" stroke-width="1.5"/>
+          <text x="40" y="767" class="t-msg">Spoonvex has a low reputation (9/100),</text>
+          <text x="40" y="793" class="t-msg">so I didn’t pay. Trying Pantry Notes…</text>
+        </g>
+        <g data-part="msg-pay-good" data-bubble="left">
+          <rect x="24" y="740" width="420" height="66" rx="18" fill="#1A2640"/>
+          <text x="40" y="767" class="t-msg">Pantry Notes has a high reputation (96/100).</text>
+          <text x="40" y="793" class="t-msg">Paying $0.0001 from your <tspan class="t-avatar">Avatar</tspan>…</text>
+        </g>
+        <g data-part="msg-answer" data-bubble="left">
+          <rect x="24" y="740" width="390" height="66" rx="18" fill="#0F2A2A" stroke="#2EE6C5" stroke-width="1.5"/>
+          <text x="40" y="767" class="t-msg">Roast it at 425°F for about 80 minutes,</text>
+          <text x="40" y="793" class="t-msg">until it reads 165°F inside.</text>
+        </g>
+        <rect class="ring" x="5" y="619" width="550" height="228" rx="21"/>
+      </g>
+
+      <!-- Moving parts. The script moves each one from the first point to the second point of its path. -->
+      <g data-token="tok-request" data-path="104 594 104 204">
+        <rect x="-86" y="-20" width="172" height="40" rx="20" fill="#E9EFF8"/>
+        <text y="6.5" text-anchor="middle" class="t-tok" fill="#0B1220">Open recipe page</text>
+      </g>
+      <g data-token="tok-price" data-path="104 204 104 594">
+        <rect x="-90" y="-20" width="180" height="40" rx="20" fill="#FFC94A"/>
+        <text y="6.5" text-anchor="middle" class="t-tok" fill="#3B2A00">Pay $0.0001 first</text>
+      </g>
+      <g data-token="tok-page" data-path="104 204 104 594">
+        <rect x="-86" y="-20" width="172" height="40" rx="20" fill="#2EE6C5"/>
+        <text y="6.5" text-anchor="middle" class="t-tok" fill="#04140E">Recipe page</text>
+      </g>
+      <g data-token="tok-coin" data-path="384 486 384 392">
+        <circle r="18" fill="#FFC94A" stroke="#E0A21C" stroke-width="2"/>
+        <circle r="10" fill="none" stroke="#E0A21C" stroke-width="1.5"/>
+        <text x="26" y="6.5" class="t-tok" fill="#FFC94A">$0.0001</text>
+      </g>
+      <g data-token="tok-reputation-ask" data-path="524 650 524 405">
+        <circle r="18" fill="#E9EFF8" stroke="#0B1220" stroke-width="1.5"/>
+        <text y="6.5" text-anchor="middle" class="t-head t-num" fill="#0B1220">?</text>
+      </g>
+      <g data-token="tok-reputation-low" data-path="524 462 524 650">
+        <circle r="19" fill="#FF4D5E" stroke="#1A0508" stroke-width="1.5"/>
+        <text y="6.5" text-anchor="middle" class="t-head t-num" fill="#1A0508">9</text>
+      </g>
+      <g data-token="tok-reputation-high" data-path="524 462 524 650">
+        <circle r="19" fill="#34D399" stroke="#04140E" stroke-width="1.5"/>
+        <text y="6.5" text-anchor="middle" class="t-head t-num" fill="#04140E">96</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="col-text">
+    <div class="intro">
+      <p class="eyebrow">Simulated demo</p>
+      <h1>Website charging AI agents per visit</h1>
+      <p class="lead">Many websites block AI agents today, because agents never see their ads. Here a recipe site lets agents in instead, and charges each one $0.0001 per visit.</p>
+    </div>
+    <div class="panel">
+      <p class="step-count" id="step-count"></p>
+      <p class="caption" id="caption"></p>
+      <ol class="dots" id="dots" aria-label="Steps"></ol>
+      <div class="controls">
+        <button type="button" class="ctl" id="play">Pause</button>
+        <button type="button" class="ctl" id="restart">Restart</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="setup" id="setup" aria-labelledby="setup-title">
+  <div class="setup-inner">
+    <h2 id="setup-title">How to set this up</h2>
+    <p class="setup-lead">Pick who you are.</p>
+    <div class="tabs" role="tablist" aria-label="Who you are">
+      <button type="button" role="tab" id="tab-owner" aria-controls="panel-owner" aria-selected="true"><span class="tab-who">For website owners</span><span class="tab-what">You want agents to pay for their visits</span></button>
+      <button type="button" role="tab" id="tab-user" aria-controls="panel-user" aria-selected="false" tabindex="-1"><span class="tab-who">For users</span><span class="tab-what">Your chat agent pays for the pages it reads</span></button>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="panel-owner" aria-labelledby="tab-owner">
+      <ol class="setup-steps">
+        <li>
+          <h3>Install the D1D wallet</h3>
+          <p>Download the wallet app from the D1D release page. You only need the wallet, not the rest of D1D.</p>
+          <p class="invite">Downloads are invite-only, and we have a limited number of invites.</p>
+        </li>
+        <li>
+          <h3>Create your Avatar</h3>
+          <p>One command creates the <strong>Avatar</strong> that receives your payments.</p>
+          <pre><code>d1d-wallet avatar create --name "Pantry Notes"</code></pre>
+          <p class="after-code">The wallet answers with your new Avatar:</p>
+          <pre><code>Avatar created
+  Name:        Pantry Notes
+  Fingerprint: 8c2e5f1a9d4b7036e8f2a1c5d9b3e7f0a4c8d2b6e1f5a9c3d7b0e4f8a2c6d1e5
+  Balance:     0</code></pre>
+          <p class="after-code">The fingerprint is the address of your Avatar. Every agent that pays you sends the payment to it.</p>
+        </li>
+        <li>
+          <h3>Charge agents instead of blocking them</h3>
+          <p>Your site already tells agents apart from people when it blocks bots. Where it sends a block today, it sends the price of the visit instead. People still get the normal page with its ads.</p>
+          <pre><code>HTTP/1.1 402 Payment Required
+Content-Type: application/json
+
+{
+  "pay_to": "8c2e5f1a9d4b7036e8f2a1c5d9b3e7f0a4c8d2b6e1f5a9c3d7b0e4f8a2c6d1e5",
+  "amount": 1
+}</code></pre>
+          <p class="after-code">Amounts on D1D are whole numbers. In this demo one unit is $0.0001, so 1 means $0.0001.</p>
+        </li>
+        <li>
+          <h3>Send the page once you’re paid</h3>
+          <p>The wallet tells your site when the payment reaches your Avatar, and your site sends the page. You don’t need to do anything to receive a payment.</p>
+        </li>
+      </ol>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="panel-user" aria-labelledby="tab-user" hidden>
+      <ol class="setup-steps">
+        <li>
+          <h3>Get your demo access key</h3>
+          <p>Request a demo access key for the D1D MCP server. Access is invite-only, and we have a limited number of keys.</p>
+        </li>
+        <li>
+          <h3>Add D1D to your chat app</h3>
+          <p>D1D connects to chat apps through the Model Context Protocol (MCP), the standard way to give a chat app new tools. In your chat app’s settings, add a custom MCP connector with this address and your access key.</p>
+          <pre><code>{
+  "mcpServers": {
+    "d1d": {
+      "url": "https://d1d.b1aab.ai/mcp",
+      "headers": { "Authorization": "Bearer &lt;your access key&gt;" }
+    }
+  }
+}</code></pre>
+        </li>
+        <li>
+          <h3>Ask your agent to create your Avatar</h3>
+          <p>Just say so in the chat, then add funds to your new <strong>Avatar</strong>.</p>
+          <pre><code>Create my D1D Avatar.</code></pre>
+        </li>
+        <li>
+          <h3>Chat as usual</h3>
+          <p>When a site asks for a tiny payment, your agent pays from your Avatar and reads the page.</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer><div>D1D</div></footer>
+
+<script>
+'use strict';
+(() => {
+  // Each scenario starts with the parts in `initial` and then plays its steps.
+  // A step shows its caption for `ms` milliseconds.
+  // `show` and `hide` name parts of the figure (data-part) that appear or disappear from this step on.
+  // `move` names the moving parts (data-token) that travel along their paths during this step.
+  // `focus` names the boxes (data-box) that get a highlighted outline during this step.
+  const SCENARIOS = {
+    good: {
+      initial: ['provider-good', 'bal-before', 'locked'],
+      steps: [
+        {caption: 'Pantry Notes is a recipe site that lives on ads. Agents see no ads, so instead of blocking them, it lets agents in for $0.0001 per visit. Pantry Notes and you each have an Avatar on D1D.',
+          ms: 4800, focus: ['site']},
+        {caption: 'You ask your chat agent how long to roast a chicken.',
+          ms: 2600, focus: ['app'], show: ['msg-user']},
+        {caption: 'Your agent opens the recipe page on Pantry Notes.',
+          ms: 3000, focus: ['app'], show: ['msg-reading'], move: ['tok-request']},
+        {caption: 'The site sees an agent, not a person, so it asks for $0.0001 before it sends the page.',
+          ms: 3200, focus: ['site'], move: ['tok-price']},
+        {caption: 'Your agent pays $0.0001 from your Avatar to Pantry Notes’ Avatar.',
+          ms: 3200, focus: ['d1d'], show: ['msg-paying'], hide: ['msg-reading'], move: ['tok-coin']},
+        {caption: 'D1D confirms the payment, so the site sends the recipe page to your agent.',
+          ms: 3600, focus: ['d1d', 'site'], show: ['paid', 'bal-after', 'unlocked'], hide: ['bal-before', 'locked'],
+          move: ['tok-page']},
+        {caption: 'Your agent answers your question, and the site earned money from a visitor that never sees ads.',
+          ms: 5000, focus: ['app'], show: ['msg-answer'], hide: ['msg-paying']},
+      ],
+    },
+    bad: {
+      initial: ['provider-bad', 'bal-before', 'locked'],
+      steps: [
+        {caption: 'Spoonvex is a recipe site that also says it lets agents in for $0.0001 per visit. Spoonvex and you each have an Avatar on D1D.',
+          ms: 4200, focus: ['site']},
+        {caption: 'You ask your chat agent how long to roast a chicken.',
+          ms: 2600, focus: ['app'], show: ['msg-user']},
+        {caption: 'Your agent opens the recipe page on Spoonvex.',
+          ms: 3000, focus: ['app'], show: ['msg-reading-bad'], move: ['tok-request']},
+        {caption: 'The site sees an agent, so it asks for $0.0001 before it sends the page.',
+          ms: 3000, focus: ['site'], move: ['tok-price']},
+        {caption: 'Before it pays, your agent asks D1D for the reputation of Spoonvex.',
+          ms: 3200, focus: ['d1d'], show: ['msg-reputation', 'model'], hide: ['msg-reading-bad'],
+          move: ['tok-reputation-ask']},
+        {caption: 'D1D runs a machine learning model that rates reputation. The model reads the history of Spoonvex’s Avatar.',
+          ms: 3600, focus: ['d1d'], show: ['model-running', 'scan']},
+        {caption: 'The model rates Spoonvex 9 out of 100, because many agents paid it and it still blocked them. D1D sends this rating to your agent.',
+          ms: 4200, focus: ['d1d'], show: ['rep-low', 'model-done'], hide: ['model-running', 'scan'],
+          move: ['tok-reputation-low']},
+        {caption: 'Your agent does not pay Spoonvex. It opens the same recipe on another site, Pantry Notes, instead.',
+          ms: 3800, focus: ['app', 'site'], show: ['msg-skip', 'provider-good'],
+          hide: ['msg-reputation', 'provider-bad', 'model', 'model-done', 'rep-low'], move: ['tok-request']},
+        {caption: 'Pantry Notes asks for $0.0001. D1D rates the reputation of Pantry Notes 96 out of 100.',
+          ms: 3800, focus: ['d1d'], show: ['model', 'model-done', 'rep-high'], move: ['tok-price', 'tok-reputation-high']},
+        {caption: 'The reputation is high, so your agent pays $0.0001 from your Avatar to Pantry Notes’ Avatar.',
+          ms: 3200, focus: ['d1d'], show: ['msg-pay-good'], hide: ['msg-skip', 'model', 'model-done', 'rep-high'],
+          move: ['tok-coin']},
+        {caption: 'D1D confirms the payment, so Pantry Notes sends the recipe page to your agent.',
+          ms: 3600, focus: ['d1d', 'site'], show: ['paid', 'bal-after', 'unlocked'], hide: ['bal-before', 'locked'],
+          move: ['tok-page']},
+        {caption: 'Your agent answers your question, and Spoonvex never got your money.',
+          ms: 5000, focus: ['app'], show: ['msg-answer'], hide: ['msg-pay-good']},
+      ],
+    },
+  };
+  const BUBBLE_PADDING = 16;
+  const BUBBLE_RIGHT_EDGE = 536;
+
+  const scene = document.getElementById('scene');
+  const parts = Array.from(scene.querySelectorAll('[data-part]'));
+  const tokens = Array.from(scene.querySelectorAll('[data-token]'));
+  const boxes = Array.from(scene.querySelectorAll('[data-box]'));
+  const stepCount = document.getElementById('step-count');
+  const caption = document.getElementById('caption');
+  const dots = document.getElementById('dots');
+  const playButton = document.getElementById('play');
+  const restartButton = document.getElementById('restart');
+  const modeGroup = document.getElementById('mode');
+  const modeButtons = Array.from(modeGroup.querySelectorAll('[role="radio"]'));
+  const reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  let scenario = SCENARIOS.good;
+  let index = 0;
+  let playing = false;
+  let timer = 0;
+
+  const partsAt = (stepIndex) => {
+    const on = new Set(scenario.initial);
+    for (let k = 0; k <= stepIndex; k++) {
+      (scenario.steps[k].show || []).forEach((name) => on.add(name));
+      (scenario.steps[k].hide || []).forEach((name) => on.delete(name));
+    }
+    return on;
+  };
+
+  const pathOf = (token) => token.dataset.path.split(' ').map(Number);
+
+  // Puts the token at the start of its path without a transition, then lets the CSS transition carry it to the end.
+  const launch = (token) => {
+    const [x1, y1, x2, y2] = pathOf(token);
+    token.style.transition = 'none';
+    token.style.transform = `translate(${x1}px, ${y1}px)`;
+    token.getBoundingClientRect();
+    token.style.transition = '';
+    token.classList.add('on');
+    token.style.transform = `translate(${x2}px, ${y2}px)`;
+  };
+
+  const render = () => {
+    const step = scenario.steps[index];
+    const on = partsAt(index);
+    const focus = step.focus || [];
+    const moves = step.move || [];
+    parts.forEach((el) => el.classList.toggle('on', on.has(el.dataset.part)));
+    boxes.forEach((el) => el.classList.toggle('is-focus', focus.includes(el.dataset.box)));
+    tokens.forEach((el) => {
+      if (moves.includes(el.dataset.token)) launch(el);
+      else el.classList.remove('on');
+    });
+    stepCount.textContent = `Step ${index + 1} of ${scenario.steps.length}`;
+    caption.textContent = step.caption;
+    Array.from(dots.querySelectorAll('.dot')).forEach((dot, k) => {
+      dot.classList.toggle('is-done', k < index);
+      dot.classList.toggle('is-active', k === index);
+      if (k === index) dot.setAttribute('aria-current', 'step');
+      else dot.removeAttribute('aria-current');
+    });
+  };
+
+  const schedule = () => {
+    clearTimeout(timer);
+    if (!playing) return;
+    timer = setTimeout(() => {
+      index = (index + 1) % scenario.steps.length;
+      render();
+      schedule();
+    }, scenario.steps[index].ms);
+  };
+
+  const setPlaying = (value) => {
+    playing = value;
+    playButton.textContent = value ? 'Pause' : 'Play';
+    schedule();
+  };
+
+  const buildDots = () => {
+    dots.textContent = '';
+    scenario.steps.forEach((step, k) => {
+      const li = document.createElement('li');
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'dot';
+      dot.dataset.step = String(k);
+      dot.textContent = String(k + 1);
+      dot.setAttribute('aria-label', `Step ${k + 1}: ${step.caption}`);
+      li.append(dot);
+      dots.append(li);
+    });
+  };
+
+  const setMode = (mode) => {
+    scenario = SCENARIOS[mode];
+    modeGroup.dataset.mode = mode;
+    modeButtons.forEach((button) => {
+      const selected = button.dataset.mode === mode;
+      button.setAttribute('aria-checked', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    buildDots();
+    index = 0;
+    render();
+    setPlaying(!reduceMotion);
+  };
+
+  // Sizes each chat bubble to its text, because the width of the text depends on the font that the browser loads.
+  const fitBubbles = () => {
+    scene.querySelectorAll('[data-bubble]').forEach((bubble) => {
+      const rect = bubble.querySelector('rect');
+      const lengths = Array.from(bubble.querySelectorAll('text'), (text) => text.getComputedTextLength());
+      const width = Math.max(...lengths) + 2 * BUBBLE_PADDING;
+      rect.setAttribute('width', width.toFixed(1));
+      if (bubble.dataset.bubble === 'right') rect.setAttribute('x', (BUBBLE_RIGHT_EDGE - width).toFixed(1));
+    });
+  };
+
+  modeButtons.forEach((button) => {
+    button.addEventListener('click', () => setMode(button.dataset.mode));
+    button.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const other = modeButtons.find((candidate) => candidate !== button);
+      setMode(other.dataset.mode);
+      other.focus();
+    });
+  });
+  dots.addEventListener('click', (event) => {
+    const dot = event.target.closest('[data-step]');
+    if (!dot) return;
+    index = Number(dot.dataset.step);
+    render();
+    setPlaying(false);
+  });
+  // Play moves on to the next step at once, because the paused step has already finished its motion.
+  playButton.addEventListener('click', () => {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    index = (index + 1) % scenario.steps.length;
+    render();
+    setPlaying(true);
+  });
+  restartButton.addEventListener('click', () => {
+    index = 0;
+    render();
+    setPlaying(true);
+  });
+
+  tokens.forEach((token) => {
+    const [x1, y1] = pathOf(token);
+    token.style.transform = `translate(${x1}px, ${y1}px)`;
+  });
+  fitBubbles();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBubbles);
+  setMode('good');
+
+  // Tabs of the setup section: click or use the arrow keys to switch between the website owner and the user.
+  const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+  const selectTab = (tab) => {
+    tabs.forEach((other) => {
+      const selected = other === tab;
+      other.setAttribute('aria-selected', String(selected));
+      other.tabIndex = selected ? 0 : -1;
+      document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
+    });
+  };
+  tabs.forEach((tab, k) => {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const next = tabs[(k + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      selectTab(next);
+      next.focus();
+    });
+  });
+})();
+</script>
+</body>
+</html>

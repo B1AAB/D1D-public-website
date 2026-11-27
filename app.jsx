@@ -786,6 +786,100 @@ const Feature = ({f, flip}) => (
   </section>
 );
 
+/* ---------- simulated demos: one card per demo page ---------- */
+const DEMOS = [
+  {
+    href: 'pay-api.html',
+    title: 'Your agent pays for API data',
+    text: 'A chat agent pays a flight data API through D1D, and checks the provider’s reputation before it pays.',
+    kind: 'api',
+    price: '$0.02',
+  },
+  {
+    href: 'pay-per-visit.html',
+    title: 'Sites charge agents per visit',
+    text: 'A recipe site that lived on ads lets AI agents in for $0.0001 a visit, instead of blocking them.',
+    kind: 'visit',
+    price: '$0.0001',
+  },
+];
+
+// A small scene for each demo card: the provider's site on the left, D1D in the middle, the chat agent on the right.
+// The agent's request travels over the top, and the payment travels back through D1D along the bottom.
+const DemoArt = ({kind, price}) => {
+  const pay = 'M296 104 C262 128, 214 128, 180 104 C146 128, 98 128, 64 104';
+  const ask = 'M290 40 C250 6, 110 6, 70 40';
+  return (
+    <svg viewBox="0 0 360 150" role="img" aria-hidden="true">
+      <rect x="14" y="30" width="100" height="84" rx="10" fill="#0D1626" stroke="#2A3A5C" strokeWidth="2"/>
+      <rect x="14" y="30" width="100" height="16" rx="8" fill="#16223A"/>
+      <circle cx="25" cy="38" r="2.5" fill="#FF6B6B"/>
+      <circle cx="33" cy="38" r="2.5" fill="#FFC24B"/>
+      <circle cx="41" cy="38" r="2.5" fill="#2EE6C5"/>
+      {kind === 'api' ? (
+        <g fontFamily="ui-monospace,Consolas,monospace" fontSize="11" fill="#38A8F5">
+          <text x="24" y="66">{'{ "flight":'}</text>
+          <text x="32" y="82">{'"on time"'}</text>
+          <text x="24" y="98">{'}'}</text>
+        </g>
+      ) : (
+        <g>
+          <rect x="24" y="56" width="34" height="24" rx="4" fill="none" stroke="#7D89A6" strokeWidth="1.5" strokeDasharray="3 3"/>
+          <text x="41" y="72" textAnchor="middle" fontSize="10" fontWeight="500" fill="#7D89A6">AD</text>
+          <rect x="66" y="58" width="38" height="5" rx="2.5" fill="#2A3A5C"/>
+          <rect x="66" y="69" width="30" height="5" rx="2.5" fill="#2A3A5C"/>
+          <rect x="24" y="90" width="80" height="5" rx="2.5" fill="#2A3A5C"/>
+          <rect x="24" y="101" width="60" height="5" rx="2.5" fill="#2A3A5C"/>
+        </g>
+      )}
+      <g filter="url(#soft)">
+        <rect x="140" y="42" width="80" height="62" rx="14" fill="#1A1040" stroke="#8B5CF6" strokeWidth="2"/>
+      </g>
+      <text x="180" y="66" textAnchor="middle" fontFamily="'Bricolage Grotesque',system-ui,sans-serif" fontWeight="800" fontSize="16" fill="#C4B5FD">D1D</text>
+      <circle cx="164" cy="86" r="7" fill="#6D28D9" stroke="#A78BFA" strokeWidth="1.5"/>
+      <circle cx="196" cy="86" r="7" fill="#6D28D9" stroke="#A78BFA" strokeWidth="1.5"/>
+      <path d="M173 86 H187" stroke="#A78BFA" strokeWidth="1.5" strokeDasharray="2 2"/>
+      <rect x="246" y="30" width="100" height="84" rx="10" fill="#0D1626" stroke="#2A3A5C" strokeWidth="2"/>
+      <rect x="282" y="42" width="54" height="16" rx="8" fill="#2EE6C5" opacity=".85"/>
+      <rect x="256" y="66" width="62" height="16" rx="8" fill="#1E2A42"/>
+      <rect x="256" y="88" width="44" height="16" rx="8" fill="#1E2A42"/>
+      <path d={ask} fill="none" stroke="#2A3A5C" strokeWidth="1.5" strokeDasharray="4 5"/>
+      <path d={pay} fill="none" stroke="#2A3A5C" strokeWidth="1.5" strokeDasharray="4 5"/>
+      <circle r="4" fill="#38A8F5" filter="url(#soft)">
+        <animateMotion dur="4s" repeatCount="indefinite" path={ask} keyPoints="0;1;1" keyTimes="0;.35;1" calcMode="linear"/>
+      </circle>
+      <g>
+        <animateMotion dur="4s" repeatCount="indefinite" path={pay} keyPoints="0;0;1;1" keyTimes="0;.4;.9;1" calcMode="linear"/>
+        <rect x={-price.length * 3.6 - 8} y="-10" width={price.length * 7.2 + 16} height="20" rx="10" fill="#2EE6C5"/>
+        <text y="4" textAnchor="middle" fontSize="11" fontWeight="500" fill="#04140E">{price}</text>
+      </g>
+    </svg>
+  );
+};
+
+const Demos = () => (
+  <section id="demos" className="demos">
+    <div className="demos-inner">
+      <h2>Simulated Demos</h2>
+      <p className="demos-lead">Watch D1D at work in everyday payments, on a good day and on a bad one.</p>
+      <ul className="demo-list">
+        {DEMOS.map((d) => (
+          <li key={d.href}>
+            <a className="demo-card" href={d.href}>
+              <span className="demo-art"><DemoArt kind={d.kind} price={d.price}/></span>
+              <span className="demo-body">
+                <span className="demo-title">{d.title}</span>
+                <span className="demo-text">{d.text}</span>
+                <span className="demo-go">See the simulated demo <span aria-hidden="true">→</span></span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+);
+
 /* ---------- links: replace any '#' with a real URL ---------- */
 const LINKS = {
   paper: 'https://openreview.net/forum?id=Xs7JM4VGHv',   // NeurIPS 2025 paper
@@ -927,6 +1021,7 @@ const App = () => (
       <p className="swipe">Swipe sideways to see the whole scene</p>
     </header>
     <main>
+      <Demos/>
       {FEATURES.map((f, i) => <Feature key={f.id} f={f} flip={i % 2 === 1}/>)}
       <Milestones/>
     </main>
